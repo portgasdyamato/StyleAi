@@ -4,24 +4,36 @@ import { Shirt, Sparkles, Upload, TrendingUp } from "lucide-react";
 import { Link } from "wouter";
 import heroImage from '@assets/generated_images/Elegant_organized_closet_background_e615e16d.png';
 import { OutfitCard } from "@/components/OutfitCard";
-import shirtImage from '@assets/generated_images/White_casual_shirt_sample_a3b45850.png';
-import jeansImage from '@assets/generated_images/Navy_blue_jeans_sample_0d2fe1da.png';
-import jacketImage from '@assets/generated_images/Black_leather_jacket_sample_636b4ac3.png';
-
-//todo: remove mock functionality
-const mockOutfit = {
-  id: 'outfit-today-1',
-  title: 'Monday Confidence',
-  occasion: 'Business Casual',
-  items: [
-    { id: 'g1', imageUrl: shirtImage, type: 'Shirt' },
-    { id: 'g2', imageUrl: jeansImage, type: 'Jeans' },
-    { id: 'g3', imageUrl: jacketImage, type: 'Jacket' }
-  ],
-  reasoning: 'Perfect for a productive Monday. Smart casual with professional polish.'
-};
+import { useQuery } from "@tanstack/react-query";
+import type { Outfit, Garment } from "@shared/schema";
 
 export default function Dashboard() {
+  const { data: statsData } = useQuery<{ stats: { totalGarments: number; totalOutfits: number } }>({
+    queryKey: ['/api/stats'],
+  });
+
+  const { data: outfitsData } = useQuery<{ outfits: Outfit[] }>({
+    queryKey: ['/api/outfits'],
+  });
+
+  const { data: garmentsData } = useQuery<{ garments: Garment[] }>({
+    queryKey: ['/api/garments'],
+  });
+
+  const stats = statsData?.stats || { totalGarments: 0, totalOutfits: 0 };
+  const latestOutfit = outfitsData?.outfits?.[0];
+  const garments = garmentsData?.garments || [];
+
+  const getOutfitItems = (garmentIds: string[]) => {
+    return garmentIds.map(id => {
+      const garment = garments.find(g => g.id === id);
+      return garment ? {
+        id: garment.id,
+        imageUrl: garment.imageUrl,
+        type: garment.type,
+      } : null;
+    }).filter((item): item is NonNullable<typeof item> => item !== null);
+  };
   return (
     <div className="min-h-screen">
       <div className="relative overflow-hidden bg-gradient-to-br from-primary/5 via-accent/5 to-background">
@@ -75,7 +87,7 @@ export default function Dashboard() {
               </div>
             </CardHeader>
             <CardContent>
-              <div className="text-4xl font-bold bg-gradient-to-br from-primary to-accent bg-clip-text text-transparent" data-testid="text-total-items">8</div>
+              <div className="text-4xl font-bold bg-gradient-to-br from-primary to-accent bg-clip-text text-transparent" data-testid="text-total-items">{stats.totalGarments}</div>
               <p className="text-sm text-muted-foreground mt-1">
                 In your wardrobe
               </p>
@@ -90,7 +102,7 @@ export default function Dashboard() {
               </div>
             </CardHeader>
             <CardContent>
-              <div className="text-4xl font-bold bg-gradient-to-br from-accent to-primary bg-clip-text text-transparent" data-testid="text-outfits-created">12</div>
+              <div className="text-4xl font-bold bg-gradient-to-br from-accent to-primary bg-clip-text text-transparent" data-testid="text-outfits-created">{stats.totalOutfits}</div>
               <p className="text-sm text-muted-foreground mt-1">
                 AI-powered combinations
               </p>
@@ -99,15 +111,15 @@ export default function Dashboard() {
 
           <Card className="border-card-border premium-shadow hover-elevate transition-all duration-300">
             <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">Days Active</CardTitle>
+              <CardTitle className="text-sm font-medium text-muted-foreground">Total Items</CardTitle>
               <div className="p-2 rounded-lg bg-primary/10">
                 <TrendingUp className="h-5 w-5 text-primary" />
               </div>
             </CardHeader>
             <CardContent>
-              <div className="text-4xl font-bold bg-gradient-to-br from-primary to-accent bg-clip-text text-transparent" data-testid="text-days-active">5</div>
+              <div className="text-4xl font-bold bg-gradient-to-br from-primary to-accent bg-clip-text text-transparent" data-testid="text-days-active">{stats.totalGarments + stats.totalOutfits}</div>
               <p className="text-sm text-muted-foreground mt-1">
-                Since you joined
+                Garments + Outfits
               </p>
             </CardContent>
           </Card>
@@ -125,13 +137,28 @@ export default function Dashboard() {
               </Button>
             </Link>
           </div>
-          <div className="max-w-md">
-            <OutfitCard
-              outfit={mockOutfit}
-              onSave={(id) => console.log('Save outfit:', id)}
-              onShuffle={(id) => console.log('Shuffle outfit:', id)}
-            />
-          </div>
+          {latestOutfit ? (
+            <div className="max-w-md">
+              <OutfitCard
+                outfit={{
+                  id: latestOutfit.id,
+                  title: latestOutfit.title,
+                  occasion: latestOutfit.occasion,
+                  items: getOutfitItems(latestOutfit.garmentIds),
+                  reasoning: latestOutfit.reasoning,
+                }}
+                onSave={(id) => console.log('Save outfit:', id)}
+                onShuffle={(id) => console.log('Shuffle outfit:', id)}
+              />
+            </div>
+          ) : (
+            <div className="max-w-md bg-muted/30 rounded-lg p-8 text-center">
+              <p className="text-muted-foreground mb-4">No outfits yet</p>
+              <Link href="/outfits">
+                <Button variant="outline">Generate Outfits</Button>
+              </Link>
+            </div>
+          )}
         </section>
       </div>
     </div>

@@ -1,62 +1,86 @@
-import { useState } from "react";
 import { OutfitCard } from "@/components/OutfitCard";
 import { Button } from "@/components/ui/button";
 import { Sparkles } from "lucide-react";
 import { EmptyState } from "@/components/EmptyState";
 import { useLocation } from "wouter";
-import shirtImage from '@assets/generated_images/White_casual_shirt_sample_a3b45850.png';
-import jeansImage from '@assets/generated_images/Navy_blue_jeans_sample_0d2fe1da.png';
-import jacketImage from '@assets/generated_images/Black_leather_jacket_sample_636b4ac3.png';
-import blazerImage from '@assets/generated_images/Gray_formal_blazer_sample_f5297174.png';
-import pantsImage from '@assets/generated_images/Beige_khaki_pants_sample_7b5515f0.png';
-import dressImage from '@assets/generated_images/Red_summer_dress_sample_8db51ac2.png';
-
-//todo: remove mock functionality
-const mockOutfits = [
-  {
-    id: 'outfit-1',
-    title: 'Casual Friday',
-    occasion: 'Casual',
-    items: [
-      { id: 'g1', imageUrl: shirtImage, type: 'Shirt' },
-      { id: 'g2', imageUrl: jeansImage, type: 'Jeans' },
-      { id: 'g3', imageUrl: jacketImage, type: 'Jacket' }
-    ],
-    reasoning: 'Classic white shirt and navy jeans create a timeless casual look. The black leather jacket adds edge and structure.'
-  },
-  {
-    id: 'outfit-2',
-    title: 'Business Meeting',
-    occasion: 'Formal',
-    items: [
-      { id: 'g5', imageUrl: blazerImage, type: 'Blazer' },
-      { id: 'g6', imageUrl: pantsImage, type: 'Pants' },
-      { id: 'g1', imageUrl: shirtImage, type: 'Shirt' }
-    ],
-    reasoning: 'Sharp gray blazer paired with beige chinos and white shirt creates professional polish perfect for important meetings.'
-  },
-  {
-    id: 'outfit-3',
-    title: 'Date Night',
-    occasion: 'Evening',
-    items: [
-      { id: 'g4', imageUrl: dressImage, type: 'Dress' },
-      { id: 'g3', imageUrl: jacketImage, type: 'Jacket' },
-    ],
-    reasoning: 'Elegant red dress makes a statement. Add the leather jacket for a contemporary edge and comfort in cooler weather.'
-  },
-];
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import type { Outfit, Garment } from "@shared/schema";
+import { useToast } from "@/hooks/use-toast";
 
 export default function Outfits() {
   const [, setLocation] = useLocation();
-  const [outfits] = useState(mockOutfits);
-  const [isGenerating, setIsGenerating] = useState(false);
+  const { toast } = useToast();
+
+  const { data: outfitsData, isLoading: outfitsLoading } = useQuery<{ outfits: Outfit[] }>({
+    queryKey: ['/api/outfits'],
+  });
+
+  const { data: garmentsData } = useQuery<{ garments: Garment[] }>({
+    queryKey: ['/api/garments'],
+  });
+
+  const generateMutation = useMutation({
+    mutationFn: () => apiRequest('/api/outfits/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ count: 3 }),
+    }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/outfits'] });
+      toast({
+        title: "Outfits generated!",
+        description: "AI created new outfit suggestions for you",
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Generation failed",
+        description: error.message || "Could not generate outfits. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => apiRequest(`/api/outfits/${id}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/outfits'] });
+      toast({
+        title: "Outfit deleted",
+        description: "Outfit removed from your collection",
+      });
+    },
+  });
 
   const handleGenerate = () => {
-    console.log('Generating new outfits...');
-    setIsGenerating(true);
-    setTimeout(() => setIsGenerating(false), 2000);
+    generateMutation.mutate();
   };
+
+  const outfits = outfitsData?.outfits || [];
+  const garments = garmentsData?.garments || [];
+
+  const getOutfitItems = (garmentIds: string[]) => {
+    return garmentIds.map(id => {
+      const garment = garments.find(g => g.id === id);
+      return garment ? {
+        id: garment.id,
+        imageUrl: garment.imageUrl,
+        type: garment.type,
+      } : null;
+    }).filter((item): item is NonNullable<typeof item> => item !== null);
+  };
+
+  if (outfitsLoading) {
+    return (
+      <div className="min-h-screen gradient-mesh flex items-center justify-center">
+        <div className="text-center">
+          <div className="inline-block h-8 w-8 animate-spin rounded-full border-4 border-solid border-primary border-r-transparent mb-4"></div>
+          <p className="text-muted-foreground">Loading outfit suggestions...</p>
+        </div>
+      </div>
+    );
+  }
 
   if (outfits.length === 0) {
     return (
@@ -83,12 +107,12 @@ export default function Outfits() {
           </div>
           <Button
             onClick={handleGenerate}
-            disabled={isGenerating}
+            disabled={generateMutation.isPending || garments.length < 2}
             className="premium-shadow-lg"
             data-testid="button-generate-outfits"
           >
             <Sparkles className="h-4 w-4 mr-2" />
-            {isGenerating ? 'Generating...' : 'Generate New'}
+            {generateMutation.isPending ? 'Generating...' : 'Generate New'}
           </Button>
         </div>
 
@@ -96,9 +120,15 @@ export default function Outfits() {
           {outfits.map((outfit) => (
             <OutfitCard
               key={outfit.id}
-              outfit={outfit}
+              outfit={{
+                id: outfit.id,
+                title: outfit.title,
+                occasion: outfit.occasion,
+                items: getOutfitItems(outfit.garmentIds),
+                reasoning: outfit.reasoning,
+              }}
               onSave={(id) => console.log('Save outfit:', id)}
-              onShuffle={(id) => console.log('Shuffle outfit:', id)}
+              onShuffle={(id) => deleteMutation.mutate(id)}
             />
           ))}
         </div>

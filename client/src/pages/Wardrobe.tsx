@@ -3,72 +3,33 @@ import { GarmentCard } from "@/components/GarmentCard";
 import { FilterBar } from "@/components/FilterBar";
 import { EmptyState } from "@/components/EmptyState";
 import { useLocation } from "wouter";
-import shirtImage from '@assets/generated_images/White_casual_shirt_sample_a3b45850.png';
-import jeansImage from '@assets/generated_images/Navy_blue_jeans_sample_0d2fe1da.png';
-import jacketImage from '@assets/generated_images/Black_leather_jacket_sample_636b4ac3.png';
-import dressImage from '@assets/generated_images/Red_summer_dress_sample_8db51ac2.png';
-import blazerImage from '@assets/generated_images/Gray_formal_blazer_sample_f5297174.png';
-import pantsImage from '@assets/generated_images/Beige_khaki_pants_sample_7b5515f0.png';
-
-//todo: remove mock functionality
-const mockGarments = [
-  {
-    id: 'g1',
-    imageUrl: shirtImage,
-    type: 'Top',
-    color: 'White',
-    pattern: 'Solid',
-    formality: 'Casual',
-    lastWornDate: '2025-10-20'
-  },
-  {
-    id: 'g2',
-    imageUrl: jeansImage,
-    type: 'Bottom',
-    color: 'Navy Blue',
-    pattern: 'Solid',
-    formality: 'Casual',
-    lastWornDate: '2025-10-15'
-  },
-  {
-    id: 'g3',
-    imageUrl: jacketImage,
-    type: 'Outerwear',
-    color: 'Black',
-    pattern: 'Solid',
-    formality: 'Casual',
-  },
-  {
-    id: 'g4',
-    imageUrl: dressImage,
-    type: 'Dress',
-    color: 'Red',
-    pattern: 'Solid',
-    formality: 'Formal',
-  },
-  {
-    id: 'g5',
-    imageUrl: blazerImage,
-    type: 'Outerwear',
-    color: 'Gray',
-    pattern: 'Solid',
-    formality: 'Formal',
-    lastWornDate: '2025-10-18'
-  },
-  {
-    id: 'g6',
-    imageUrl: pantsImage,
-    type: 'Bottom',
-    color: 'Beige',
-    pattern: 'Solid',
-    formality: 'Smart Casual',
-  },
-];
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import type { Garment } from "@shared/schema";
+import { useToast } from "@/hooks/use-toast";
 
 export default function Wardrobe() {
   const [, setLocation] = useLocation();
   const [activeFilter, setActiveFilter] = useState('all');
-  const [garments, setGarments] = useState(mockGarments);
+  const { toast } = useToast();
+
+  const { data, isLoading } = useQuery<{ garments: Garment[] }>({
+    queryKey: ['/api/garments'],
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => apiRequest(`/api/garments/${id}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/garments'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/stats'] });
+      toast({
+        title: "Garment deleted",
+        description: "Item removed from your wardrobe",
+      });
+    },
+  });
+
+  const garments = data?.garments || [];
 
   const categories = [
     { id: 'all', label: 'All Items', count: garments.length },
@@ -87,9 +48,19 @@ export default function Wardrobe() {
                            (activeFilter === 'dresses' && g.type === 'Dress'));
 
   const handleDelete = (id: string) => {
-    console.log('Delete garment:', id);
-    setGarments(garments.filter(g => g.id !== id));
+    deleteMutation.mutate(id);
   };
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen gradient-mesh flex items-center justify-center">
+        <div className="text-center">
+          <div className="inline-block h-8 w-8 animate-spin rounded-full border-4 border-solid border-primary border-r-transparent mb-4"></div>
+          <p className="text-muted-foreground">Loading your wardrobe...</p>
+        </div>
+      </div>
+    );
+  }
 
   if (garments.length === 0) {
     return (
@@ -120,7 +91,15 @@ export default function Wardrobe() {
           {filteredGarments.map((garment) => (
             <GarmentCard
               key={garment.id}
-              garment={garment}
+              garment={{
+                id: garment.id,
+                imageUrl: garment.imageUrl,
+                type: garment.type,
+                color: garment.color,
+                pattern: garment.pattern,
+                formality: garment.formality,
+                lastWornDate: garment.lastWornDate ? new Date(garment.lastWornDate).toLocaleDateString() : undefined,
+              }}
               onEdit={(id) => console.log('Edit garment:', id)}
               onDelete={handleDelete}
             />

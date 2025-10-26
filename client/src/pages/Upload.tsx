@@ -3,25 +3,31 @@ import { UploadZone } from "@/components/UploadZone";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { X, Loader2 } from "lucide-react";
+import { X, Loader2, Check } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useLocation } from "wouter";
 
 type UploadedFile = {
   id: string;
   file: File;
   preview: string;
+  status: 'pending' | 'uploading' | 'success' | 'error';
+  analysis?: any;
 };
 
 export default function Upload() {
   const [files, setFiles] = useState<UploadedFile[]>([]);
   const [isProcessing, setIsProcessing] = useState(false);
   const { toast } = useToast();
+  const [, setLocation] = useLocation();
 
   const handleFilesSelected = (newFiles: File[]) => {
     const uploadedFiles: UploadedFile[] = newFiles.map((file) => ({
       id: Math.random().toString(36).substr(2, 9),
       file,
       preview: URL.createObjectURL(file),
+      status: 'pending' as const,
     }));
     setFiles([...files, ...uploadedFiles]);
     toast({
@@ -38,18 +44,59 @@ export default function Upload() {
     setFiles(files.filter((f) => f.id !== id));
   };
 
-  const handleUpload = () => {
-    console.log('Uploading files:', files);
+  const handleUpload = async () => {
     setIsProcessing(true);
+    let successCount = 0;
+    let errorCount = 0;
+
+    for (const fileItem of files) {
+      try {
+        setFiles(prev => prev.map(f => 
+          f.id === fileItem.id ? { ...f, status: 'uploading' as const } : f
+        ));
+
+        const formData = new FormData();
+        formData.append('image', fileItem.file);
+
+        const response = await apiRequest('/api/garments/upload', {
+          method: 'POST',
+          body: formData,
+        });
+
+        setFiles(prev => prev.map(f => 
+          f.id === fileItem.id ? { ...f, status: 'success' as const, analysis: response.analysis } : f
+        ));
+        successCount++;
+      } catch (error) {
+        console.error('Upload error:', error);
+        setFiles(prev => prev.map(f => 
+          f.id === fileItem.id ? { ...f, status: 'error' as const } : f
+        ));
+        errorCount++;
+      }
+    }
+
+    setIsProcessing(false);
     
-    setTimeout(() => {
-      setIsProcessing(false);
+    if (successCount > 0) {
+      queryClient.invalidateQueries({ queryKey: ['/api/garments'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/stats'] });
+      
       toast({
-        title: "Success!",
-        description: `${files.length} item(s) processed and added to your wardrobe`,
+        title: "Upload complete!",
+        description: `${successCount} item(s) analyzed and added to your wardrobe${errorCount > 0 ? `. ${errorCount} failed.` : ''}`,
       });
-      setFiles([]);
-    }, 3000);
+
+      setTimeout(() => {
+        setLocation('/wardrobe');
+      }, 1500);
+    } else {
+      toast({
+        title: "Upload failed",
+        description: "Could not process any images. Please try again.",
+        variant: "destructive",
+      });
+    }
   };
 
   return (
@@ -97,15 +144,36 @@ export default function Upload() {
                       alt={file.file.name}
                       className="w-full h-full object-cover"
                     />
-                    <Button
-                      size="icon"
-                      variant="destructive"
-                      className="absolute top-2 right-2 h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
-                      onClick={() => handleRemoveFile(file.id)}
-                      data-testid={`button-remove-${file.id}`}
-                    >
-                      <X className="h-3 w-3" />
-                    </Button>
+                    {file.status === 'uploading' && (
+                      <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
+                        <Loader2 className="h-8 w-8 text-white animate-spin" />
+                      </div>
+                    )}
+                    {file.status === 'success' && (
+                      <div className="absolute inset-0 bg-green-500/20 flex items-center justify-center">
+                        <div className="bg-green-500 rounded-full p-2">
+                          <Check className="h-4 w-4 text-white" />
+                        </div>
+                      </div>
+                    )}
+                    {file.status === 'error' && (
+                      <div className="absolute inset-0 bg-red-500/20 flex items-center justify-center">
+                        <div className="bg-red-500 rounded-full p-2">
+                          <X className="h-4 w-4 text-white" />
+                        </div>
+                      </div>
+                    )}
+                    {file.status === 'pending' && (
+                      <Button
+                        size="icon"
+                        variant="destructive"
+                        className="absolute top-2 right-2 h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
+                        onClick={() => handleRemoveFile(file.id)}
+                        data-testid={`button-remove-${file.id}`}
+                      >
+                        <X className="h-3 w-3" />
+                      </Button>
+                    )}
                   </div>
                 ))}
               </div>
