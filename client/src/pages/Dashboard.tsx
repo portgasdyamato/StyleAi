@@ -23,35 +23,43 @@ const mockOutfit = {
 
 export default function Dashboard() {
   return (
-    <div className="min-h-screen gradient-mesh">
-      <div className="relative h-96 overflow-hidden">
-        <img
-          src={heroImage}
-          alt="Organized closet"
-          className="w-full h-full object-cover"
-        />
-        <div className="absolute inset-0 bg-gradient-to-br from-primary/90 via-primary/70 to-accent/60" />
-        <div className="absolute inset-0 flex flex-col justify-center px-8 md:px-12">
-          <div className="max-w-3xl">
-            <h1 className="text-5xl md:text-6xl font-serif font-bold text-white mb-4 leading-tight">
-              Welcome to StyleAI
-            </h1>
-            <p className="text-xl text-white/95 mb-8 max-w-xl leading-relaxed">
-              Your intelligent wardrobe assistant. Upload your clothes, get AI-powered outfit suggestions.
-            </p>
-            <div className="flex gap-4 flex-wrap">
-              <Link href="/upload">
-                <Button size="lg" className="premium-shadow-lg" data-testid="button-hero-upload">
-                  <Upload className="h-5 w-5 mr-2" />
-                  Upload Your First Items
-                </Button>
-              </Link>
-              <Link href="/outfits">
-                <Button size="lg" variant="outline" className="glass-effect border-white/20 text-white hover:bg-white/10" data-testid="button-hero-outfits">
-                  <Sparkles className="h-5 w-5 mr-2" />
-                  Explore Outfits
-                </Button>
-              </Link>
+    <div className="min-h-screen">
+      <div className="relative overflow-hidden bg-gradient-to-br from-primary/5 via-accent/5 to-background">
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,hsl(var(--primary)/0.15),transparent_50%),radial-gradient(circle_at_70%_60%,hsl(var(--accent)/0.1),transparent_50%)]" />
+        <div className="relative max-w-7xl mx-auto px-6 py-24 md:py-32">
+          <div className="grid md:grid-cols-2 gap-12 items-center">
+            <div>
+              <h1 className="text-5xl md:text-7xl font-serif font-bold mb-6 leading-tight">
+                Your AI-Powered
+                <span className="block bg-gradient-to-r from-primary via-accent to-primary bg-clip-text text-transparent">
+                  Style Assistant
+                </span>
+              </h1>
+              <p className="text-lg text-muted-foreground mb-8 leading-relaxed">
+                Transform your closet into a smart wardrobe. Upload your clothing, get personalized AI outfit suggestions, and never wonder what to wear again.
+              </p>
+              <div className="flex gap-4 flex-wrap">
+                <Link href="/upload">
+                  <Button size="lg" className="premium-shadow-lg" data-testid="button-hero-upload">
+                    <Upload className="h-5 w-5 mr-2" />
+                    Upload Your First Items
+                  </Button>
+                </Link>
+                <Link href="/outfits">
+                  <Button size="lg" variant="outline" data-testid="button-hero-outfits">
+                    <Sparkles className="h-5 w-5 mr-2" />
+                    Explore Outfits
+                  </Button>
+                </Link>
+              </div>
+            </div>
+            <div className="relative">
+              <div className="absolute inset-0 bg-gradient-to-br from-primary/20 to-accent/20 blur-3xl" />
+              <img
+                src={heroImage}
+                alt="Organized closet"
+                className="relative rounded-2xl premium-shadow-lg w-full h-auto"
+              />
             </div>
           </div>
         </div>
