@@ -33,7 +33,7 @@ export function OutfitCard({ outfit, onSave, onShuffle }: OutfitCardProps) {
   };
 
   return (
-    <Card className="overflow-hidden border-card-border" data-testid={`card-outfit-${outfit.id}`}>
+    <Card className="overflow-hidden border-card-border premium-shadow hover-elevate transition-all duration-300" data-testid={`card-outfit-${outfit.id}`}>
       <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-4">
         <div>
           <h3 className="font-serif font-semibold text-lg" data-testid={`text-outfit-title-${outfit.id}`}>

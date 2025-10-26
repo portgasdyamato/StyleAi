@@ -25,7 +25,7 @@ export function GarmentCard({ garment, onEdit, onDelete }: GarmentCardProps) {
 
   return (
     <Card
-      className="group relative overflow-hidden border-card-border hover-elevate cursor-pointer"
+      className="group relative overflow-hidden border-card-border hover-elevate cursor-pointer premium-shadow transition-all duration-300 hover:scale-[1.02]"
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
       data-testid={`card-garment-${garment.id}`}
@@ -34,7 +34,7 @@ export function GarmentCard({ garment, onEdit, onDelete }: GarmentCardProps) {
         <img
           src={garment.imageUrl}
           alt={`${garment.color} ${garment.type}`}
-          className="w-full h-full object-cover"
+          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
         />
         <Badge
           className="absolute top-2 left-2 text-xs"

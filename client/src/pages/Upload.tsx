@@ -53,19 +53,21 @@ export default function Upload() {
   };
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen gradient-mesh">
       <div className="max-w-4xl mx-auto px-6 py-8">
-        <h1 className="text-3xl font-serif font-bold mb-2">Upload Items</h1>
-        <p className="text-muted-foreground mb-8">
-          Upload photos of your clothing items. Our AI will automatically identify and categorize them.
-        </p>
+        <div className="mb-8">
+          <h1 className="text-4xl font-serif font-bold mb-2">Upload Items</h1>
+          <p className="text-lg text-muted-foreground">
+            Upload photos of your clothing items. Our AI will automatically identify and categorize them.
+          </p>
+        </div>
 
         <div className="mb-8">
           <UploadZone onFilesSelected={handleFilesSelected} />
         </div>
 
         {files.length > 0 && (
-          <Card className="border-card-border">
+          <Card className="border-card-border premium-shadow">
             <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0">
               <CardTitle className="text-lg">
                 Ready to Upload
@@ -76,6 +78,7 @@ export default function Upload() {
               <Button
                 onClick={handleUpload}
                 disabled={isProcessing}
+                className="premium-shadow-lg"
                 data-testid="button-process-upload"
               >
                 {isProcessing && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
@@ -110,8 +113,8 @@ export default function Upload() {
           </Card>
         )}
 
-        <div className="mt-8 p-6 bg-muted/50 rounded-md">
-          <h3 className="font-medium mb-2">Tips for best results:</h3>
+        <div className="mt-8 p-6 bg-muted/50 rounded-lg border border-muted">
+          <h3 className="font-semibold mb-3 text-lg">Tips for best results:</h3>
           <ul className="text-sm text-muted-foreground space-y-1 list-disc list-inside">
             <li>Use clear, well-lit photos with plain backgrounds</li>
             <li>Lay items flat or hang them for best visibility</li>

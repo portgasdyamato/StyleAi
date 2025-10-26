@@ -72,18 +72,19 @@ export default function Outfits() {
   }
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen gradient-mesh">
       <div className="max-w-7xl mx-auto px-6 py-8">
-        <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center justify-between mb-8">
           <div>
-            <h1 className="text-3xl font-serif font-bold mb-2">Outfit Suggestions</h1>
-            <p className="text-muted-foreground">
+            <h1 className="text-4xl font-serif font-bold mb-2">Outfit Suggestions</h1>
+            <p className="text-lg text-muted-foreground">
               AI-powered outfit combinations based on your wardrobe
             </p>
           </div>
           <Button
             onClick={handleGenerate}
             disabled={isGenerating}
+            className="premium-shadow-lg"
             data-testid="button-generate-outfits"
           >
             <Sparkles className="h-4 w-4 mr-2" />

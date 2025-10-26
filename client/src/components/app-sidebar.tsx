@@ -41,7 +41,7 @@ export function AppSidebar() {
     <Sidebar>
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupLabel className="text-lg font-serif font-bold px-4 py-6">
+          <SidebarGroupLabel className="text-2xl font-serif font-bold px-4 py-6 bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
             StyleAI
           </SidebarGroupLabel>
           <SidebarGroupContent>

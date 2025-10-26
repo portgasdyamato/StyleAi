@@ -38,8 +38,8 @@ export function UploadZone({ onFilesSelected }: UploadZoneProps) {
 
   return (
     <Card
-      className={`border-2 border-dashed transition-colors cursor-pointer hover-elevate ${
-        isDragging ? "border-primary bg-primary/5" : "border-border"
+      className={`border-2 border-dashed transition-all duration-300 cursor-pointer hover-elevate ${
+        isDragging ? "border-primary bg-primary/5 scale-[1.01]" : "border-border"
       }`}
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}
