@@ -2,8 +2,9 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import multer from "multer";
 import { storage } from "./storage";
-import { analyzeGarmentImage, generateOutfitSuggestions } from "./gemini";
+import { analyzeGarmentImage, generateOutfitSuggestions, generateNaturalLanguageStyling } from "./gemini";
 import { insertGarmentSchema, insertOutfitSchema } from "@shared/schema";
+import type { StylingQuery } from "@shared/types/styling";
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -18,13 +19,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "No image file provided" });
       }
 
-      const imageBase64 = req.file.buffer.toString("base64");
-      const imageDataUrl = `data:${req.file.mimetype};base64,${imageBase64}`;
+  const imageBase64 = req.file.buffer.toString("base64");
+  const imageDataUrl = `data:${req.file.mimetype};base64,${imageBase64}`;
 
-      const analysis = await analyzeGarmentImage(imageBase64);
+  // pass through the file mime type so the analyzer knows the correct format
+  const analysis = await analyzeGarmentImage(imageBase64, req.file.mimetype);
+
+      const userId = (req as any).user?.id ?? "demo-user";
 
       const garment = await storage.createGarment({
-        userId: "demo-user", // In production, use authenticated user ID
+        userId, // In production, use authenticated user ID
         imageUrl: imageDataUrl,
         type: analysis.type,
         color: analysis.color,
@@ -45,7 +49,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/garments", async (req, res) => {
     try {
-      const garments = await storage.getGarmentsByUserId("demo-user");
+      const userId = (req as any).user?.id ?? "demo-user";
+      const garments = await storage.getGarmentsByUserId(userId);
       res.json({ garments });
     } catch (error: any) {
       res.status(500).json({ error: error.message });
@@ -105,7 +110,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/outfits/generate", async (req, res) => {
     try {
       const { count = 3 } = req.body;
-      const garments = await storage.getGarmentsByUserId("demo-user");
+      const userId = (req as any).user?.id ?? "demo-user";
+      const garments = await storage.getGarmentsByUserId(userId);
 
       if (garments.length < 2) {
         return res.status(400).json({ 
@@ -126,7 +132,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const outfits = await Promise.all(
         suggestions.map(suggestion =>
           storage.createOutfit({
-            userId: "demo-user",
+            userId,
             title: suggestion.title,
             occasion: suggestion.occasion,
             reasoning: suggestion.reasoning,
@@ -144,7 +150,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get("/api/outfits", async (req, res) => {
     try {
-      const outfits = await storage.getOutfitsByUserId("demo-user");
+      const userId = (req as any).user?.id ?? "demo-user";
+      const outfits = await storage.getOutfitsByUserId(userId);
       res.json({ outfits });
     } catch (error: any) {
       res.status(500).json({ error: error.message });
@@ -176,10 +183,71 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Stats route
+  app.post("/api/styling/natural-language", async (req, res) => {
+    try {
+      const userId = (req as any).user?.id ?? "demo-user";
+      const query: StylingQuery = req.body;
+
+      // Validate query
+      if (!query || !query.query || typeof query.query !== 'string') {
+        return res.status(400).json({
+          error: "Valid query string is required"
+        });
+      }
+
+      // Get and validate garments
+      const garments = await storage.getGarmentsByUserId(userId);
+      if (!Array.isArray(garments) || garments.length < 2) {
+        return res.status(400).json({
+          error: "You need at least 2 garments in your wardrobe to get outfit suggestions. Please add more items to your wardrobe."
+        });
+      }
+
+      const garmentData = garments.map(g => ({
+        id: g.id,
+        type: g.type,
+        color: g.color,
+        pattern: g.pattern,
+        formality: g.formality,
+      }));
+
+      const result = await generateNaturalLanguageStyling(query.query, garmentData, {
+        temperature: query.temperature,
+        humidity: query.humidity,
+        timeOfDay: query.timeOfDay,
+        chat: {
+          history: query.chatHistory || []
+        }
+      });
+
+      // Save generated outfits
+      const savedOutfits = await Promise.all(
+        result.outfits.map((outfit: { title: string; occasion: string; reasoning: string; garmentIds: string[] }) =>
+          storage.createOutfit({
+            userId,
+            title: outfit.title,
+            occasion: outfit.occasion,
+            reasoning: outfit.reasoning,
+            garmentIds: outfit.garmentIds,
+          })
+        )
+      );
+
+      res.json({
+        ...result,
+        outfits: savedOutfits
+      });
+    } catch (error: any) {
+      console.error("Natural language styling error:", error);
+      res.status(500).json({ error: error.message || "Failed to generate outfit suggestions" });
+    }
+  });
+
   app.get("/api/stats", async (req, res) => {
     try {
-      const garments = await storage.getGarmentsByUserId("demo-user");
-      const outfits = await storage.getOutfitsByUserId("demo-user");
+      const userId = (req as any).user?.id ?? "demo-user";
+      const garments = await storage.getGarmentsByUserId(userId);
+      const outfits = await storage.getOutfitsByUserId(userId);
       
       res.json({
         stats: {

@@ -42,6 +42,21 @@ export default function Outfits() {
     },
   });
 
+  const favoriteMutation = useMutation({
+    mutationFn: (id: string) => apiRequest(`/api/outfits/${id}/favorite`, { method: 'POST' }).then(r => r.json()),
+    onSuccess: (data: any) => {
+      queryClient.invalidateQueries({ queryKey: ['/api/outfits'] });
+      const fav = data?.outfit?.favorite;
+      toast({
+        title: fav ? 'Added to Favorites' : 'Removed from Favorites',
+        description: fav ? 'This outfit was added to your favorites.' : 'This outfit was removed from your favorites.',
+      });
+    },
+    onError: (error: any) => {
+      toast({ title: 'Favorite failed', description: error.message || 'Unable to toggle favorite', variant: 'destructive' });
+    }
+  });
+
   const deleteMutation = useMutation({
     mutationFn: (id: string) => apiRequest(`/api/outfits/${id}`, { method: 'DELETE' }),
     onSuccess: () => {
@@ -84,13 +99,30 @@ export default function Outfits() {
 
   if (outfits.length === 0) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
+      <div className="min-h-screen flex flex-col items-center justify-center p-6">
         <EmptyState
           title="No outfit suggestions yet"
           description="Upload some clothing items to your wardrobe first, then we'll generate personalized outfit combinations for you."
           actionLabel="Go to Upload"
           onAction={() => setLocation('/upload')}
         />
+        {garments.length >= 2 && (
+          <Button
+            onClick={handleGenerate}
+            disabled={generateMutation.isPending}
+            className="premium-shadow-lg mt-6"
+            size="lg"
+            data-testid="button-generate-outfits"
+          >
+            <Sparkles className="h-5 w-5 mr-2" />
+            {generateMutation.isPending ? 'Generating Outfits...' : 'Generate Outfit Suggestions'}
+          </Button>
+        )}
+        {garments.length > 0 && garments.length < 2 && (
+          <p className="text-muted-foreground mt-4">
+            Upload at least {2 - garments.length} more item{2 - garments.length > 1 ? 's' : ''} to generate outfits
+          </p>
+        )}
       </div>
     );
   }
@@ -126,8 +158,9 @@ export default function Outfits() {
                 occasion: outfit.occasion,
                 items: getOutfitItems(outfit.garmentIds),
                 reasoning: outfit.reasoning,
+                favorite: (outfit as any).favorite ?? 0,
               }}
-              onSave={(id) => console.log('Save outfit:', id)}
+              onSave={(id) => favoriteMutation.mutate(id)}
               onShuffle={(id) => deleteMutation.mutate(id)}
             />
           ))}

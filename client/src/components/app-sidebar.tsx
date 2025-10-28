@@ -1,4 +1,4 @@
-import { Home, Shirt, Sparkles, Upload } from "lucide-react";
+import { Home, Shirt, Sparkles, Upload, Heart, Wand2 } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import {
   Sidebar,
@@ -9,7 +9,10 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarFooter,
 } from "@/components/ui/sidebar";
+import { UserMenu } from "./UserMenu";
+import { ThemeToggle } from "./ThemeToggle";
 
 const items = [
   {
@@ -26,6 +29,12 @@ const items = [
     title: "Outfit Suggestions",
     url: "/outfits",
     icon: Sparkles,
+  },
+
+  {
+    title: "Styling Assistant",
+    url: "/styling-assistant",
+    icon: Wand2,
   },
   {
     title: "Upload Items",
@@ -64,6 +73,7 @@ export function AppSidebar() {
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
+
     </Sidebar>
   );
 }

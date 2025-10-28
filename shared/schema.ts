@@ -6,13 +6,31 @@ import { z } from "zod";
 export const users = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   username: text("username").notNull().unique(),
-  password: text("password").notNull(),
+  password: text("password"),  // Made optional for OAuth users
+  email: text("email"),
+  displayName: text("display_name"),
+  avatar: text("avatar_url"),
+  google_id: text("google_id").unique(),  // Added for Google OAuth
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
-export const insertUserSchema = createInsertSchema(users).pick({
-  username: true,
-  password: true,
-});
+export const insertUserSchema = createInsertSchema(users)
+  .pick({
+    username: true,
+    password: true,
+    email: true,
+    displayName: true,
+    avatar: true,
+    google_id: true,
+  })
+  .partial({
+    password: true,  // Password is optional for OAuth users
+    email: true,
+    displayName: true,
+    avatar: true,
+    google_id: true,  // Changed from googleId to match the schema
+  });
 
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
@@ -59,3 +77,9 @@ export const insertOutfitSchema = createInsertSchema(outfits).omit({
 
 export type InsertOutfit = z.infer<typeof insertOutfitSchema>;
 export type Outfit = typeof outfits.$inferSelect;
+
+export interface OutfitSuggestion extends Omit<InsertOutfit, 'userId'> {
+  confidence?: number;
+  styleMatch?: number;
+  weatherAppropriate?: boolean;
+}

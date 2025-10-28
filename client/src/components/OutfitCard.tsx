@@ -2,7 +2,8 @@ import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Heart, Shuffle } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { motion } from "framer-motion";
 
 export type OutfitItem = {
   id: string;
@@ -16,20 +17,34 @@ export type Outfit = {
   occasion: string;
   items: OutfitItem[];
   reasoning: string;
+  favorite?: number; // 0/1 when provided from server
 };
 
 type OutfitCardProps = {
   outfit: Outfit;
-  onSave?: (id: string) => void;
+  onSave?: (id: string) => void | Promise<void>;
   onShuffle?: (id: string) => void;
+  onGenerate?: () => Promise<void>;
 };
 
-export function OutfitCard({ outfit, onSave, onShuffle }: OutfitCardProps) {
-  const [isSaved, setIsSaved] = useState(false);
+export function OutfitCard({ outfit, onSave, onShuffle, onGenerate }: OutfitCardProps) {
+  const [isSaved, setIsSaved] = useState(Boolean(outfit.favorite));
+  const [animKey, setAnimKey] = useState(0);
 
-  const handleSave = () => {
-    setIsSaved(!isSaved);
-    onSave?.(outfit.id);
+  useEffect(() => {
+    setIsSaved(Boolean(outfit.favorite));
+  }, [outfit.favorite, outfit.id]);
+
+  const handleSave = async () => {
+    // optimistic UI
+    setIsSaved((s) => !s);
+    setAnimKey((k) => k + 1);
+    try {
+      await onSave?.(outfit.id);
+    } catch (e) {
+      // revert on error
+      setIsSaved((s) => !s);
+    }
   };
 
   return (
@@ -75,13 +90,26 @@ export function OutfitCard({ outfit, onSave, onShuffle }: OutfitCardProps) {
           onClick={handleSave}
           data-testid={`button-save-${outfit.id}`}
         >
-          <Heart className={`h-4 w-4 mr-2 ${isSaved ? "fill-current" : ""}`} />
+          <motion.span key={animKey} animate={{ scale: isSaved ? 1 : 1 }} whileTap={{ scale: 0.92 }}>
+            <Heart className={`h-4 w-4 mr-2 ${isSaved ? "fill-current" : ""}`} />
+          </motion.span>
           {isSaved ? "Saved" : "Save Outfit"}
         </Button>
         <Button
           variant="outline"
           size="icon"
-          onClick={() => onShuffle?.(outfit.id)}
+          onClick={async () => {
+            try {
+              await onShuffle?.(outfit.id);
+              // Trigger a new outfit generation
+              if (outfit?.items?.length >= 2) {
+                await onGenerate?.();
+              }
+            } catch (error) {
+              console.error('Failed to shuffle outfit:', error);
+            }
+          }}
+          title="Generate new outfit with these items"
           data-testid={`button-shuffle-${outfit.id}`}
         >
           <Shuffle className="h-4 w-4" />

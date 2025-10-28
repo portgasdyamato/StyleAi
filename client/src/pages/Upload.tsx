@@ -63,8 +63,10 @@ export default function Upload() {
           body: formData,
         });
 
+        const result = await response.json();
+
         setFiles(prev => prev.map(f => 
-          f.id === fileItem.id ? { ...f, status: 'success' as const, analysis: response.analysis } : f
+          f.id === fileItem.id ? { ...f, status: 'success' as const, analysis: result.analysis } : f
         ));
         successCount++;
       } catch (error) {
